@@ -8,6 +8,13 @@ export default function CredentialsModal({ show, credentials, onClose }) {
 
     if (!show || !credentials.length) return null;
 
+    const forStudents = Boolean(credentials[0].student_id);
+    const idLabel = forStudents ? 'Student ID' : 'Employee ID';
+    const holders = forStudents ? 'Students' : 'Users';
+    const idOf = (c) => c.student_id ?? c.employee_id;
+    const escapeHtml = (value) =>
+        String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+
     const handlePrint = () => {
         const printWindow = window.open('', '_blank');
         if (!printWindow) return;
@@ -15,9 +22,9 @@ export default function CredentialsModal({ show, credentials, onClose }) {
         const rows = credentials.map((c, i) => `
             <tr>
                 <td style="border: 1px solid #ddd; padding: 8px;">${i + 1}</td>
-                <td style="border: 1px solid #ddd; padding: 8px;">${c.student_id}</td>
-                <td style="border: 1px solid #ddd; padding: 8px;">${c.name || ''}</td>
-                <td style="border: 1px solid #ddd; padding: 8px;">${c.user_id}</td>
+                <td style="border: 1px solid #ddd; padding: 8px;">${escapeHtml(idOf(c))}</td>
+                <td style="border: 1px solid #ddd; padding: 8px;">${escapeHtml(c.name || '')}</td>
+                <td style="border: 1px solid #ddd; padding: 8px;">${escapeHtml(c.user_id)}</td>
                 <td style="border: 1px solid #ddd; padding: 8px; font-family: monospace;">${c.temporary_password}</td>
             </tr>
         `).join('');
@@ -26,7 +33,7 @@ export default function CredentialsModal({ show, credentials, onClose }) {
             <!DOCTYPE html>
             <html>
             <head>
-                <title>Student Account Credentials</title>
+                <title>Account Credentials</title>
                 <style>
                     body { font-family: Arial, sans-serif; padding: 20px; }
                     table { width: 100%; border-collapse: collapse; margin-top: 20px; }
@@ -37,16 +44,16 @@ export default function CredentialsModal({ show, credentials, onClose }) {
                 </style>
             </head>
             <body>
-                <h1>Student Account Credentials</h1>
+                <h1>Account Credentials</h1>
                 <div class="warning">
-                    <strong>⚠️ IMPORTANT:</strong> These are temporary passwords. Students must change their password on first login.
+                    <strong>⚠️ IMPORTANT:</strong> These are temporary passwords. ${holders} must change their password on first login.
                     Do not share this document insecurely. Print and distribute securely.
                 </div>
                 <table>
                     <thead>
                         <tr>
                             <th style="border: 1px solid #ddd; padding: 8px;">#</th>
-                            <th style="border: 1px solid #ddd; padding: 8px;">Student ID</th>
+                            <th style="border: 1px solid #ddd; padding: 8px;">${idLabel}</th>
                             <th style="border: 1px solid #ddd; padding: 8px;">Name</th>
                             <th style="border: 1px solid #ddd; padding: 8px;">User ID</th>
                             <th style="border: 1px solid #ddd; padding: 8px;">Temporary Password</th>
@@ -68,10 +75,10 @@ export default function CredentialsModal({ show, credentials, onClose }) {
     };
 
     const handleDownloadCSV = () => {
-        const headers = ['#', 'Student ID', 'Name', 'User ID', 'Temporary Password'];
+        const headers = ['#', idLabel, 'Name', 'User ID', 'Temporary Password'];
         const rows = credentials.map((c, i) => [
             i + 1,
-            c.student_id,
+            idOf(c),
             c.name || '',
             c.user_id,
             c.temporary_password,
@@ -100,7 +107,7 @@ export default function CredentialsModal({ show, credentials, onClose }) {
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
-        link.download = `student-credentials-${new Date().toISOString().split('T')[0]}.csv`;
+        link.download = `account-credentials-${new Date().toISOString().split('T')[0]}.csv`;
         link.click();
         URL.revokeObjectURL(link.href);
     };
@@ -134,7 +141,7 @@ export default function CredentialsModal({ show, credentials, onClose }) {
                             <h3 className="text-sm font-medium text-yellow-800">Important Security Notice</h3>
                             <div className="mt-2 text-sm text-yellow-700">
                                 <ul className="list-disc list-inside space-y-1">
-                                    <li>These are <strong>temporary passwords</strong>. Students must change their password on first login.</li>
+                                    <li>These are <strong>temporary passwords</strong>. {holders} must change their password on first login.</li>
                                     <li>Distribute these credentials <strong>securely</strong> (e.g., sealed envelope, in-person).</li>
                                     <li>Do not email or share passwords through insecure channels.</li>
                                     <li>Each password is shown <strong>only once</strong> — save or print now.</li>
@@ -149,7 +156,7 @@ export default function CredentialsModal({ show, credentials, onClose }) {
                         <thead className="bg-gray-50">
                             <tr>
                                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">#</th>
-                                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student ID</th>
+                                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{idLabel}</th>
                                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
                                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User ID</th>
                                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Temporary Password</th>
@@ -160,7 +167,7 @@ export default function CredentialsModal({ show, credentials, onClose }) {
                             {credentials.map((cred, index) => (
                                 <tr key={index} className="hover:bg-gray-50">
                                     <td className="px-4 py-4 text-sm text-gray-900">{index + 1}</td>
-                                    <td className="px-4 py-4 text-sm text-gray-900 font-mono">{cred.student_id}</td>
+                                    <td className="px-4 py-4 text-sm text-gray-900 font-mono">{idOf(cred)}</td>
                                     <td className="px-4 py-4 text-sm text-gray-900">{cred.name || '—'}</td>
                                     <td className="px-4 py-4 text-sm text-gray-900 font-mono">{cred.user_id}</td>
                                     <td className="px-4 py-4 text-sm text-gray-900 font-mono">{cred.temporary_password}</td>
@@ -182,7 +189,7 @@ export default function CredentialsModal({ show, credentials, onClose }) {
                 {credentials.length === 1 && (
                     <div className="mt-4 p-4 bg-gray-50 rounded-lg">
                         <p className="text-sm text-gray-700">
-                            <strong>Single credential generated.</strong> Provide this to the student securely.
+                            <strong>Single credential generated.</strong> Provide this to the account holder securely.
                             They will be forced to change their password on first login.
                         </p>
                     </div>

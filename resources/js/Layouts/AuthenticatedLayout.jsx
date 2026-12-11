@@ -50,6 +50,14 @@ export default function AuthenticatedLayout({ header, children }) {
                                         Students
                                     </NavLink>
                                 )}
+                                {user?.roles?.includes('registrar') && (
+                                    <NavLink
+                                        href={route('registrar.faculty.index')}
+                                        active={route().current('registrar.faculty.*')}
+                                    >
+                                        Faculty
+                                    </NavLink>
+                                )}
                             </div>
                         </div>
 
@@ -160,6 +168,14 @@ export default function AuthenticatedLayout({ header, children }) {
                                 active={route().current('registrar.students.*')}
                             >
                                 Students
+                            </ResponsiveNavLink>
+                        )}
+                        {user?.roles?.includes('registrar') && (
+                            <ResponsiveNavLink
+                                href={route('registrar.faculty.index')}
+                                active={route().current('registrar.faculty.*')}
+                            >
+                                Faculty
                             </ResponsiveNavLink>
                         )}
                     </div>

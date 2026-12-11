@@ -10,7 +10,7 @@ export default function ConfirmActionModal({ show, action, student, status, onCl
         reset: {
             title: 'Reset Password',
             description: `Are you sure you want to reset the password for ${student.full_name} (${student.student_id})?`,
-            details: 'A new temporary password will be generated. The student will be forced to change it on next login. All active sessions will be invalidated.',
+            details: 'A new temporary password will be generated. It must be changed on the next login. All active sessions will be invalidated.',
             confirmText: 'Reset Password',
             variant: 'warning',
         },
@@ -18,8 +18,8 @@ export default function ConfirmActionModal({ show, action, student, status, onCl
             title: status === 'inactive' ? 'Deactivate Account' : 'Activate Account',
             description: `Are you sure you want to ${status === 'inactive' ? 'deactivate' : 'activate'} the account for ${student.full_name} (${student.student_id})?`,
             details: status === 'inactive'
-                ? 'The student will not be able to log in. All active sessions will be terminated.'
-                : 'The student will be able to log in with their current password.',
+                ? 'This account will not be able to log in. All active sessions will be terminated.'
+                : 'This account will be able to log in with its current password.',
             confirmText: status === 'inactive' ? 'Deactivate' : 'Activate',
             variant: status === 'inactive' ? 'danger' : 'success',
         },

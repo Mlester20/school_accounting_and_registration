@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\Sex;
+use App\Enums\UserRole;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -47,6 +49,13 @@ class Employee extends Model
     {
         return $this->belongsToMany(Department::class, 'department_employee')
             ->withTimestamps();
+    }
+
+    /** Faculty who belong to at least one of the given departments. */
+    public function scopeFacultyInDepartments(Builder $query, array $departmentIds): void
+    {
+        $query->whereHas('user', fn (Builder $user) => $user->role(UserRole::Faculty->value))
+            ->whereHas('departments', fn (Builder $department) => $department->whereIn('departments.id', $departmentIds));
     }
 
     /**

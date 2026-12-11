@@ -2,6 +2,7 @@
 
 use App\Enums\UserRole;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Registrar\FacultyController;
 use App\Http\Controllers\Registrar\ImportController;
 use App\Http\Controllers\Registrar\StudentController;
 use App\Http\Controllers\Registrar\StudentAccountController;
@@ -62,6 +63,16 @@ Route::middleware(['auth', 'password.changed', 'active', 'role:registrar'])->pre
     Route::get('/', function () {
         return Inertia::render('Registrar/Dashboard');
     })->name('dashboard');
+
+    // Faculty accounts
+    Route::get('/faculty', [FacultyController::class, 'index'])->name('faculty.index');
+    Route::post('/faculty', [FacultyController::class, 'store'])->name('faculty.store');
+    Route::post('/faculty/{id}/reset-password', [FacultyController::class, 'resetPassword'])
+        ->name('faculty.reset-password')
+        ->whereNumber('id');
+    Route::put('/faculty/{id}/status', [FacultyController::class, 'updateStatus'])
+        ->name('faculty.status')
+        ->whereNumber('id');
 
     // Student CSV import (registered before the students resource so "import" is not read as an ID)
     Route::get('/students/import', [ImportController::class, 'index'])->name('students.import.index');
