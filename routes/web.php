@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Registrar\FacultyController;
 use App\Http\Controllers\Registrar\ImportController;
@@ -56,6 +57,16 @@ Route::middleware(['auth', 'password.changed', 'active', 'role:admin'])->prefix(
     Route::get('/', function () {
         return Inertia::render('Admin/Dashboard');
     })->name('dashboard');
+
+    // Staff accounts
+    Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
+    Route::post('/staff', [StaffController::class, 'store'])->name('staff.store');
+    Route::post('/staff/{id}/reset-password', [StaffController::class, 'resetPassword'])
+        ->name('staff.reset-password')
+        ->whereNumber('id');
+    Route::put('/staff/{id}/status', [StaffController::class, 'updateStatus'])
+        ->name('staff.status')
+        ->whereNumber('id');
 });
 
 // Registrar area

@@ -42,6 +42,14 @@ export default function AuthenticatedLayout({ header, children }) {
                                 >
                                     Dashboard
                                 </NavLink>
+                                {user?.roles?.includes('admin') && (
+                                    <NavLink
+                                        href={route('admin.staff.index')}
+                                        active={route().current('admin.staff.*')}
+                                    >
+                                        Staff
+                                    </NavLink>
+                                )}
                                 {user?.roles?.includes('registrar') && (
                                     <NavLink
                                         href={route('registrar.students.index')}
@@ -162,6 +170,14 @@ export default function AuthenticatedLayout({ header, children }) {
                         >
                             Dashboard
                         </ResponsiveNavLink>
+                        {user?.roles?.includes('admin') && (
+                            <ResponsiveNavLink
+                                href={route('admin.staff.index')}
+                                active={route().current('admin.staff.*')}
+                            >
+                                Staff
+                            </ResponsiveNavLink>
+                        )}
                         {user?.roles?.includes('registrar') && (
                             <ResponsiveNavLink
                                 href={route('registrar.students.index')}
