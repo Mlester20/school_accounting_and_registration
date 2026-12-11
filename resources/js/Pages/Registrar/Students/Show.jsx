@@ -26,7 +26,7 @@ export default function ShowStudent({ student, can }) {
 
     const handleConfirmReset = () => {
         if (!confirmAction) return;
-        router.post(route('registrar.students.account.reset-password', confirmAction.student.id), {
+        router.post(route('registrar.students.account.reset-password', confirmAction.student.id), {}, {
             onSuccess: () => setConfirmAction(null),
         });
     };
@@ -39,6 +39,7 @@ export default function ShowStudent({ student, can }) {
         if (!confirmAction) return;
         router.put(route('registrar.students.account.status', confirmAction.student.id), {
             status: confirmAction.status,
+        }, {
             onSuccess: () => setConfirmAction(null),
         });
     };

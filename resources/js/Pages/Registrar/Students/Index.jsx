@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Head, usePage, Link, router } from '@inertiajs/react';
 import { route } from 'ziggy-js';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
@@ -21,7 +21,6 @@ export default function StudentsIndex() {
     const [programId, setProgramId] = useState(filters.program_id || '');
     const [accountStatus, setAccountStatus] = useState(filters.account_status || '');
     const [selectedIds, setSelectedIds] = useState([]);
-    const [selectAll, setSelectAll] = useState(false);
 
     const credentials = pageFlash.credentials || [];
     const bulkCredentials = pageFlash.bulk_credentials || [];
@@ -33,16 +32,11 @@ export default function StudentsIndex() {
     const [confirmAction, setConfirmAction] = useState(null); // { type: 'reset'|'status', student, status?: 'active'|'inactive' }
 
     // Handle checkbox selection
+    const selectableIds = students.filter((s) => !s.has_account).map((s) => s.id);
+    const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selectedIds.includes(id));
+
     const handleSelectAll = (checked) => {
-        setSelectAll(checked);
-        if (checked) {
-            const ids = students
-                .filter(s => !s.has_account)
-                .map(s => s.id);
-            setSelectedIds(ids);
-        } else {
-            setSelectedIds([]);
-        }
+        setSelectedIds(checked ? selectableIds : []);
     };
 
     const handleSelect = (id, checked) => {
@@ -53,53 +47,51 @@ export default function StudentsIndex() {
         }
     };
 
-    // Pagination
-    const handlePage = (page) => {
-        router.get(route('registrar.students.index'), {
-            page,
-            search,
-            program_id: programId,
-            account_status: accountStatus,
-        }, { preserveScroll: true });
+    // Searching, filtering and paging
+    const searchTimer = useRef(null);
+    useEffect(() => () => clearTimeout(searchTimer.current), []);
+
+    // The selection only covers rows on screen, so it is cleared when the rows change.
+    const visit = (url, data = {}) => {
+        clearTimeout(searchTimer.current);
+        setSelectedIds([]);
+        router.get(url, data, { preserveState: true, preserveScroll: true, replace: true });
     };
 
-    // Search with debounce
+    // Takes the new value as an override because state is not updated yet.
+    const applyFilters = (overrides = {}) => {
+        const params = { search, program_id: programId, account_status: accountStatus, ...overrides };
+
+        visit(
+            route('registrar.students.index'),
+            Object.fromEntries(Object.entries(params).filter(([, value]) => value !== '')),
+        );
+    };
+
     const handleSearch = (e) => {
         const value = e.target.value;
         setSearch(value);
-        setTimeout(() => {
-            router.get(route('registrar.students.index'), {
-                search: value,
-                program_id: programId,
-                account_status: accountStatus,
-            }, { preserveScroll: true });
-        }, 300);
+        clearTimeout(searchTimer.current);
+        searchTimer.current = setTimeout(() => applyFilters({ search: value }), 300);
     };
 
-    const handleFilterChange = () => {
-        router.get(route('registrar.students.index'), {
-            search,
-            program_id: programId,
-            account_status: accountStatus,
-        }, { preserveScroll: true });
+    const handleClearFilters = () => {
+        setSearch('');
+        setProgramId('');
+        setAccountStatus('');
+        visit(route('registrar.students.index'));
     };
 
     const handleCreateAccount = (student) => {
-        router.post(route('registrar.students.account.store', student.id), {
-            onSuccess: () => {
-                // Credentials will be in flash
-            },
-        });
+        router.post(route('registrar.students.account.store', student.id));
     };
 
     const handleBulkCreateAccounts = () => {
         if (selectedIds.length === 0) return;
         router.post(route('registrar.students.accounts.bulk'), {
             student_ids: selectedIds,
-            onSuccess: () => {
-                setSelectedIds([]);
-                setSelectAll(false);
-            },
+        }, {
+            onSuccess: () => setSelectedIds([]),
         });
     };
 
@@ -109,7 +101,7 @@ export default function StudentsIndex() {
 
     const handleConfirmReset = () => {
         if (!confirmAction) return;
-        router.post(route('registrar.students.account.reset-password', confirmAction.student.id), {
+        router.post(route('registrar.students.account.reset-password', confirmAction.student.id), {}, {
             onSuccess: () => {
                 setConfirmAction(null);
             },
@@ -124,6 +116,7 @@ export default function StudentsIndex() {
         if (!confirmAction) return;
         router.put(route('registrar.students.account.status', confirmAction.student.id), {
             status: confirmAction.status,
+        }, {
             onSuccess: () => {
                 setConfirmAction(null);
             },
@@ -201,7 +194,7 @@ export default function StudentsIndex() {
                                 <select
                                     id="program_id"
                                     value={programId}
-                                    onChange={(e) => { setProgramId(e.target.value); handleFilterChange(); }}
+                                    onChange={(e) => { setProgramId(e.target.value); applyFilters({ program_id: e.target.value }); }}
                                     className="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm py-2 px-3"
                                 >
                                     <option value="">All Programs</option>
@@ -215,7 +208,7 @@ export default function StudentsIndex() {
                                 <select
                                     id="account_status"
                                     value={accountStatus}
-                                    onChange={(e) => { setAccountStatus(e.target.value); handleFilterChange(); }}
+                                    onChange={(e) => { setAccountStatus(e.target.value); applyFilters({ account_status: e.target.value }); }}
                                     className="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm py-2 px-3"
                                 >
                                     <option value="">All</option>
@@ -226,10 +219,7 @@ export default function StudentsIndex() {
                             </div>
                             <div className="flex items-end">
                                 <button
-                                    onClick={() => {
-                                        setSearch(''); setProgramId(''); setAccountStatus('');
-                                        router.get(route('registrar.students.index'), { preserveScroll: true });
-                                    }}
+                                    onClick={handleClearFilters}
                                     className="w-full text-sm text-indigo-600 hover:text-indigo-900"
                                 >
                                     Clear Filters
@@ -247,9 +237,8 @@ export default function StudentsIndex() {
                                         <th className="px-4 py-3 text-left">
                                             {students.some(s => !s.has_account) && can.createAccount && (
                                                 <Checkbox
-                                                    checked={selectAll}
-                                                    onChange={handleSelectAll}
-                                                    disabled={students.filter(s => !s.has_account).length === 0}
+                                                    checked={allSelected}
+                                                    onChange={(e) => handleSelectAll(e.target.checked)}
                                                 />
                                             )}
                                         </th>
@@ -354,10 +343,10 @@ export default function StudentsIndex() {
                                         Showing {students_pagination.from} to {students_pagination.to} of {students_pagination.total} results
                                     </div>
                                     <div className="flex space-x-2">
-                                        {students_pagination.links.map((link) => (
+                                        {students_pagination.links.map((link, index) => (
                                             <button
-                                                key={link.url}
-                                                onClick={() => link.active ? null : handlePage(link.label)}
+                                                key={index}
+                                                onClick={() => visit(link.url)}
                                                 disabled={link.active || !link.url}
                                                 className={`px-3 py-1 text-sm rounded-md ${
                                                     link.active
@@ -365,7 +354,7 @@ export default function StudentsIndex() {
                                                         : 'bg-white text-gray-500 hover:bg-gray-100'
                                                 } border ${link.active ? 'border-indigo-600' : 'border-gray-300'}`}
                                             >
-                                                {link.label}
+                                                {link.label.replace('&laquo;', '«').replace('&raquo;', '»')}
                                             </button>
                                         ))}
                                     </div>
