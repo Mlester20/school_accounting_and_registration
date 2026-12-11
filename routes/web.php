@@ -2,6 +2,7 @@
 
 use App\Enums\UserRole;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Registrar\ImportController;
 use App\Http\Controllers\Registrar\StudentController;
 use App\Http\Controllers\Registrar\StudentAccountController;
 use Illuminate\Support\Facades\Route;
@@ -61,6 +62,14 @@ Route::middleware(['auth', 'password.changed', 'active', 'role:registrar'])->pre
     Route::get('/', function () {
         return Inertia::render('Registrar/Dashboard');
     })->name('dashboard');
+
+    // Student CSV import (registered before the students resource so "import" is not read as an ID)
+    Route::get('/students/import', [ImportController::class, 'index'])->name('students.import.index');
+    Route::post('/students/import', [ImportController::class, 'upload'])->name('students.import.upload');
+    Route::get('/students/import/template', [ImportController::class, 'template'])->name('students.import.template');
+    Route::get('/students/import/{token}', [ImportController::class, 'show'])->name('students.import.show');
+    Route::post('/students/import/{token}', [ImportController::class, 'commit'])->name('students.import.commit');
+    Route::delete('/students/import/{token}', [ImportController::class, 'destroy'])->name('students.import.destroy');
 
     Route::resource('students', StudentController::class)
         ->only(['index', 'create', 'store', 'show', 'edit', 'update'])

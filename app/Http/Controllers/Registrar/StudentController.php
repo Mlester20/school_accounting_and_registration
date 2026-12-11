@@ -87,8 +87,11 @@ class StudentController extends Controller
             ],
             'programs' => ProgramResource::collection($programs)->resolve(),
             'filters' => $request->only(['search', 'program_id', 'account_status']),
+            'importResult' => $request->session()->get('import_result'),
+            'importError' => $request->session()->get('import_error'),
             'can' => [
                 'create' => $user->can('students.manage'),
+                'import' => $user->can('importStudents', Student::class),
                 'createAccount' => $user->can('accounts.student.create'),
                 'resetPassword' => $user->can('accounts.student.manage'),
                 'setStatus' => $user->can('accounts.student.manage'),

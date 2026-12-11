@@ -13,7 +13,7 @@ import CredentialsModal from '@/Components/CredentialsModal';
 import ConfirmActionModal from '@/Components/ConfirmActionModal';
 
 export default function StudentsIndex() {
-    const { students, students_pagination, programs, filters, can } = usePage().props;
+    const { students, students_pagination, programs, filters, can, importResult, importError } = usePage().props;
     // Credentials come from Inertia's flash bag (page.flash), NOT regular props:
     // it is excluded from browser history state, so Back/refresh never re-shows it.
     const pageFlash = usePage().flash || {};
@@ -150,12 +150,38 @@ export default function StudentsIndex() {
                             <h1 className="text-2xl font-semibold text-gray-900">Student Master List</h1>
                             <p className="mt-1 text-gray-600">Manage students and create accounts</p>
                         </div>
-                        {can.create && (
-                            <Link href={route('registrar.students.create')}>
-                                <PrimaryButton>Create Student</PrimaryButton>
-                            </Link>
-                        )}
+                        <div className="flex items-center gap-3">
+                            {can.import && (
+                                <Link href={route('registrar.students.import.index')}>
+                                    <PrimaryButton>Import CSV</PrimaryButton>
+                                </Link>
+                            )}
+                            {can.create && (
+                                <Link href={route('registrar.students.create')}>
+                                    <PrimaryButton>Create Student</PrimaryButton>
+                                </Link>
+                            )}
+                        </div>
                     </div>
+
+                    {importError && (
+                        <div className="mb-6 rounded-lg bg-red-50 p-4 text-sm text-red-800">{importError}</div>
+                    )}
+
+                    {importResult && (
+                        <div className="mb-6 rounded-lg bg-green-50 p-4 text-sm text-green-800">
+                            <p className="font-medium">
+                                Imported {importResult.imported} student(s). Skipped {importResult.skipped} row(s).
+                            </p>
+                            {importResult.errors.length > 0 && (
+                                <ul className="mt-2 list-disc pl-5 text-yellow-800">
+                                    {importResult.errors.map((error) => (
+                                        <li key={error.row}>Row {error.row}: {error.reason}</li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+                    )}
 
                     {/* Filters */}
                     <div className="bg-white p-4 rounded-lg shadow mb-6">

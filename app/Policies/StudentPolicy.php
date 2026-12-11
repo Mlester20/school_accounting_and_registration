@@ -47,6 +47,14 @@ class StudentPolicy
         return false;
     }
 
+    // CSV import of the student master list. Registrar only.
+    // Department scoping happens per row: a program code that does not belong
+    // to one of the registrar's departments is an "unknown program" row error.
+    public function importStudents(User $user): bool
+    {
+        return $user->isRegistrar() && $user->can('students.import');
+    }
+
     public function update(User $user, Student $student): bool
     {
         if ($user->isAdmin()) {

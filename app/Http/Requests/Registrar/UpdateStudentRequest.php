@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Registrar;
 
-use App\Enums\Sex;
+use App\Support\StudentRules;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Arr;
 
 class UpdateStudentRequest extends FormRequest
 {
@@ -23,18 +23,10 @@ class UpdateStudentRequest extends FormRequest
      */
     public function rules(): array
     {
-        $departmentIds = $this->user()->departmentIds();
+        $rules = StudentRules::create($this->user()->departmentIds());
 
-        return [
-            'first_name' => ['required', 'string', 'max:100'],
-            'middle_name' => ['nullable', 'string', 'max:100'],
-            'last_name' => ['required', 'string', 'max:100'],
-            'suffix' => ['nullable', 'string', 'max:10'],
-            'sex' => ['required', Rule::in(Sex::cases())],
-            'contact_number' => ['nullable', 'string', 'regex:/^(09|\+639)\d{9}$/'],
-            'year_level' => ['required', 'integer', 'between:1,6'],
-            'program_id' => ['required', 'integer', Rule::exists('programs', 'id')->whereIn('department_id', $departmentIds)],
-        ];
+        // The student ID cannot be changed after creation.
+        return Arr::except($rules, 'student_id');
     }
 
     /**

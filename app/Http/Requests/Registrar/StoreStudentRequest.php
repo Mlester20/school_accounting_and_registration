@@ -2,9 +2,8 @@
 
 namespace App\Http\Requests\Registrar;
 
-use App\Enums\Sex;
+use App\Support\StudentRules;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class StoreStudentRequest extends FormRequest
 {
@@ -23,25 +22,7 @@ class StoreStudentRequest extends FormRequest
      */
     public function rules(): array
     {
-        $departmentIds = $this->user()->departmentIds();
-
-        return [
-            'student_id' => [
-                'required',
-                'string',
-                'regex:/^\d{4}-\d{5}$/',
-                Rule::unique('students', 'student_id')->whereNull('deleted_at'),
-                Rule::unique('users', 'user_id'),
-            ],
-            'first_name' => ['required', 'string', 'max:100'],
-            'middle_name' => ['nullable', 'string', 'max:100'],
-            'last_name' => ['required', 'string', 'max:100'],
-            'suffix' => ['nullable', 'string', 'max:10'],
-            'sex' => ['required', Rule::in(Sex::cases())],
-            'contact_number' => ['nullable', 'string', 'regex:/^(09|\+639)\d{9}$/'],
-            'year_level' => ['required', 'integer', 'between:1,6'],
-            'program_id' => ['required', 'integer', Rule::exists('programs', 'id')->whereIn('department_id', $departmentIds)],
-        ];
+        return StudentRules::create($this->user()->departmentIds());
     }
 
     /**

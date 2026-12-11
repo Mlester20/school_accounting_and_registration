@@ -77,9 +77,24 @@ export default function CredentialsModal({ show, credentials, onClose }) {
             c.temporary_password,
         ]);
 
+        // Neutralize spreadsheet formula injection: a cell starting with =, +, - or @
+        // gets a leading single quote so Excel/Sheets treat it as text, not a formula.
+        // Values containing commas or quotes are wrapped in double quotes with inner
+        // quotes doubled (standard CSV escaping).
+        const escapeCell = (cell) => {
+            let value = String(cell);
+            if (/^[=+\-@]/.test(value)) {
+                value = `'${value}`;
+            }
+            if (/[",\n]/.test(value)) {
+                value = `"${value.replace(/"/g, '""')}"`;
+            }
+            return value;
+        };
+
         const csvContent = [
             headers.join(','),
-            ...rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')),
+            ...rows.map(row => row.map(escapeCell).join(',')),
         ].join('\n');
 
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
